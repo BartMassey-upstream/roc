@@ -3,7 +3,7 @@ use rocdoc::locate;
 use rocdoc::parse;
 use std::process;
 
-const CRATE_ROOT_QUERIES: &[&'static str] = &[".", "crate"];
+const CRATE_ROOT_QUERIES: &[&str] = &[".", "crate"];
 
 /**
  * roc :: command lines rust documentation that rocks
@@ -60,6 +60,7 @@ fn open_in_browser(tp: locate::TaggedPath) {
     if let Err(e) = res {
         match e.kind() {
             std::io::ErrorKind::NotFound => {
+                #[allow(clippy::zombie_processes)]
                 process::Command::new("open")
                     .arg(path)
                     .spawn()

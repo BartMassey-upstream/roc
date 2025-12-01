@@ -6,12 +6,12 @@ use std::cmp;
 use term_size;
 
 // Colors used when outputting with color
-pub(crate) const CRATE_LIST_HEADING_COLOR: &'static str = "blue";
-pub(crate) const SECTION_HEADING_COLOR: &'static str = "yellow";
-pub(crate) const ENUM_HEADING_COLOR: &'static str = "green";
+pub(crate) const CRATE_LIST_HEADING_COLOR: &str = "blue";
+pub(crate) const SECTION_HEADING_COLOR: &str = "yellow";
+pub(crate) const ENUM_HEADING_COLOR: &str = "green";
 
 // Space between columns when pretty printing
-const SPACER: &'static str = "  ";
+const SPACER: &str = "  ";
 
 // Default maximum output width when pretty printing
 const DEFAULT_TERM_WIDTH: usize = 90;
@@ -72,7 +72,7 @@ impl Row {
 
         let max = max_width();
         if column_widths.iter().sum::<usize>() + SPACER.len() <= max {
-            return self.formatted(&column_widths);
+            return self.formatted(column_widths);
         }
 
         let mut buf = String::new();
@@ -91,7 +91,7 @@ impl Row {
         }
 
         buf.push_str(&current);
-        return buf;
+        buf
     }
 }
 
@@ -119,7 +119,7 @@ impl Table {
     pub fn from_rows(rows: Vec<Vec<String>>) -> Self {
         let mut t = Table::new();
         rows.iter().for_each(|r| t.add_row(r.clone()));
-        return t;
+        t
     }
 
     /// Add a single row to an existing table and update column widths if needed.

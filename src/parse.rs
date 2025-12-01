@@ -30,17 +30,15 @@ impl DocParser {
     pub fn new(tagged_path: locate::TaggedPath) -> Self {
         let file_name = tagged_path.file_name.clone();
         let file = fs::File::open(tagged_path.path())
-            .expect(&format!("unable to open file: {}", file_name));
-        let contents = Document::from_read(file).expect(&format!(
-            "unable to parse rustdoc generated HTML file: {}",
-            file_name
-        ));
+            .unwrap_or_else(|_| panic!("unable to open file: {}", file_name));
+        let contents = Document::from_read(file).unwrap_or_else(|_| panic!("unable to parse rustdoc generated HTML file: {}",
+            file_name));
 
-        return DocParser {
+        DocParser {
             contents,
             tag: tagged_path.tag.clone(),
             method_name: tagged_path.method_name.clone(),
-        };
+        }
     }
 
     /// Instead of parsing the contents of the search result, show child modules instead
@@ -121,7 +119,7 @@ impl DocParser {
         // TODO: Current parsing leaves '[src]' at the end of a lot of lines
         //       This is a quick hack to tidy that up but we should do this in
         //       a smarter way really...
-        sections.retain(|s| s.len() > 0);
+        sections.retain(|s| !s.is_empty());
         println!("{}", sections.join("\n\n").replace("[src]", ""));
     }
 
@@ -141,7 +139,7 @@ impl DocParser {
                 break;
             }
         }
-        return Some(paragraphs.join("\n\n"));
+        Some(paragraphs.join("\n\n"))
     }
 
     // Not Option-al as all structs must have a type declaration
@@ -177,33 +175,31 @@ impl DocParser {
         let id = format!("method.{}", self.method_name.clone()?);
         let node = self
             .contents
-            .find(|n: &Node| n.attr("id").map_or(false, |i| i == id))
+            .find(|n: &Node| n.attr("id").is_some_and(|i| i == id))
             .next()?;
 
         sections.push(node.text());
 
-        if let Some(n) = node.next() {
-            if n.is(Class("docblock")) {
+        if let Some(n) = node.next()
+            && n.is(Class("docblock")) {
                 // TODO: the raw formatting here isn't great as it becomes one big blob
                 //       probably want to try our own iteration over the children?
                 sections.push(n.text());
             }
-        }
 
-        return Some(sections.join("\n\n"));
+        Some(sections.join("\n\n"))
     }
 
     fn extract_enum_variants(&self, grep: &Option<String>) -> Option<String> {
         let raw = self
             .contents
-            .find(|n: &Node| n.attr("id").map_or(false, |i| i.starts_with("variant.")))
+            .find(|n: &Node| n.attr("id").is_some_and(|i| i.starts_with("variant.")))
             .map(|n| {
                 let mut lines = vec![header(&n.text(), ENUM_HEADING_COLOR)];
-                if let Some(n) = n.next() {
-                    if n.is(Class("docblock")) {
+                if let Some(n) = n.next()
+                    && n.is(Class("docblock")) {
                         lines.push(n.text());
                     }
-                }
                 lines.join("\n")
             })
             .collect::<Vec<String>>()
@@ -220,7 +216,7 @@ impl DocParser {
             pprint::Table::from_rows(
                 self.contents
                     .find(And(Class("section-header"), |n: &Node| {
-                        n.attr("id").map_or(false, |i| i == header)
+                        n.attr("id") == Some(header)
                     }))
                     .next()? // the header itself
                     .next()? // a newline...

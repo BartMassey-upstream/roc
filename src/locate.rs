@@ -53,7 +53,7 @@ pub enum Tag {
 impl From<path::PathBuf> for Tag {
     fn from(path_buf: path::PathBuf) -> Tag {
         let file_name = path_buf.file_name().unwrap();
-        if file_name == ffi::OsString::from("index.html") {
+        if file_name == "index.html" {
             return Tag::Module;
         }
 
@@ -192,12 +192,12 @@ impl Locator {
 
         let root = get_doc_root(&crate_type).expect("unable to locate documentation root");
 
-        return Locator {
+        Locator {
             root,
             crate_type,
             query_type,
             components,
-        };
+        }
     }
 
     /// The resolved local file path if we were able to determine one
@@ -232,28 +232,26 @@ impl Locator {
                             return Some(tagged);
                         }
 
-                        if let Some(ref target) = target_filename_for_method {
-                            if without_prefix == target {
+                        if let Some(ref target) = target_filename_for_method
+                            && without_prefix == target {
                                 tagged.tag = Tag::Method;
                                 tagged.method_name =
                                     Some(String::from(self.last_component().to_str().unwrap()));
                                 return Some(tagged);
                             }
-                        }
                     }
                 }
             };
 
-            if let Some(p) = search_path.file_name() {
-                if p == target_filename {
+            if let Some(p) = search_path.file_name()
+                && p == target_filename {
                     search_path.push("index.html");
                     return Some(TaggedPath::from(search_path));
                 }
-            }
 
             search_path.pop();
         }
-        return None;
+        None
     }
 
     fn query_dir_as_path_buf(&self) -> path::PathBuf {
@@ -261,7 +259,7 @@ impl Locator {
         buf.extend(self.components.iter());
         buf.pop();
 
-        return buf;
+        buf
     }
 
     fn query_filename_for_method(&self) -> Option<ffi::OsString> {
@@ -315,18 +313,16 @@ fn get_crate_root() -> Option<path::PathBuf> {
     while cur_dir != file_system_root {
         if let Ok(paths) = cur_dir.read_dir() {
             for entry in paths {
-                if let Ok(entry) = entry {
-                    if let Some(fname) = entry.path().as_path().file_name() {
-                        if fname == cargo_toml {
+                if let Ok(entry) = entry
+                    && let Some(fname) = entry.path().as_path().file_name()
+                        && fname == cargo_toml {
                             return Some(cur_dir);
-                        }
-                    }
-                };
+                        };
             }
         };
         cur_dir.pop();
     }
-    return None;
+    None
 }
 
 #[cfg(test)]

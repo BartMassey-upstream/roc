@@ -1,4 +1,4 @@
-use clap::Clap;
+use clap::Parser;
 use rocdoc::locate;
 use rocdoc::parse;
 use std::process;
@@ -8,7 +8,7 @@ const CRATE_ROOT_QUERIES: &[&'static str] = &[".", "crate"];
 /**
  * roc :: command lines rust documentation that rocks
  */
-#[derive(Clap, Debug)]
+#[derive(Parser, Debug)]
 struct Options {
     /// list out child modules under the given path
     #[clap(short = 'l', long = "list")]

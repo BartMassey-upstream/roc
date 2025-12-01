@@ -7,7 +7,8 @@ use quote::ToTokens;
 use std::fmt;
 use syn::{
     visit::{self, Visit},
-    Attribute, File, ItemFn, Lit, Meta, Result, Signature,
+    parenthesized,
+    Attribute, File, ItemFn, LitStr, Result, Signature,
 };
 
 #[derive(Debug, Clone, Default)]
@@ -104,14 +105,16 @@ fn extract_docs(attrs: &[Attribute]) -> Result<Option<String>> {
     let mut docs = vec![];
 
     for attr in attrs {
-        match attr.parse_meta()? {
-            Meta::NameValue(nv) if nv.path.is_ident("doc") => {
-                if let Lit::Str(s) = nv.lit {
-                    docs.push(s.value().trim().to_string());
+        attr.parse_nested_meta(|meta| {
+            if meta.path.is_ident("doc") {
+                let content;
+                parenthesized!(content in meta.input);
+                if let Ok(path) = content.parse::<LitStr>() {
+                    docs.push(path.value().trim().to_string());
                 }
             }
-            _ => continue,
-        }
+            Ok(())
+        })?;
     }
 
     Ok(if docs.is_empty() {
